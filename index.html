@@ -777,10 +777,10 @@ body[data-step="s-sky"] .chrome {
   ];
   const NO_TEXTS = ['لأ', 'متأكدة؟', 'حاولي تاني 😜', 'ما في مجال', 'مستحيل تمسكيني', 'خلص قولي أي 🤍'];
   const replyBtn = $('reply'), replyNo = $('replyNo');
-  let li = 0, noDodges = 0;
+  let li = 0, noDodges = 0, lastDodgeAt = 0;
 
   function resetNoBtn() {
-    noDodges = 0;
+    noDodges = 0; lastDodgeAt = 0;
     replyNo.hidden = true;
     replyNo.classList.remove('show', 'runaway');
     replyNo.style.left = ''; replyNo.style.top = '';
@@ -791,6 +791,9 @@ body[data-step="s-sky"] .chrome {
   function dodgeNo(e) {
     if (replyNo.hidden || !replyNo.classList.contains('show')) return;
     if (e) { e.preventDefault(); e.stopPropagation(); }
+    const now = performance.now();
+    if (now - lastDodgeAt < 180) return;
+    lastDodgeAt = now;
     const rect = replyNo.getBoundingClientRect();
     if (!replyNo.classList.contains('runaway')) {
       replyNo.style.left = rect.left + 'px';
@@ -804,8 +807,9 @@ body[data-step="s-sky"] .chrome {
     const pad = 20, topPad = 76;
     const maxX = Math.max(pad, innerWidth - w - pad);
     const maxY = Math.max(topPad, innerHeight - h - pad);
-    const px = e && e.clientX != null ? e.clientX : rect.left + w / 2;
-    const py = e && e.clientY != null ? e.clientY : rect.top + h / 2;
+    const pt = e && e.touches && e.touches[0] ? e.touches[0] : e;
+    const px = pt && pt.clientX != null ? pt.clientX : rect.left + w / 2;
+    const py = pt && pt.clientY != null ? pt.clientY : rect.top + h / 2;
 
     let nx = pad, ny = topPad;
     for (let tries = 0; tries < 14; tries++) {
@@ -820,6 +824,7 @@ body[data-step="s-sky"] .chrome {
     sfx.kalimba(440 + Math.min(noDodges, 6) * 55, .14, .032);
     buzz(8);
   }
+  replyNo.addEventListener('touchstart', dodgeNo, { passive: false });
   replyNo.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') dodgeNo(e); });
   replyNo.addEventListener('pointerdown', dodgeNo);
   replyNo.addEventListener('click', dodgeNo);
@@ -844,6 +849,7 @@ body[data-step="s-sky"] .chrome {
     later(tick, 450);
   }
   replyBtn.addEventListener('click', () => {
+    if (performance.now() - lastDodgeAt < 450) return;
     resetNoBtn();
     if (++li < LINES.length) {
       sfx.kalimba(659.25, .28, .04); buzz(8);
